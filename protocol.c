@@ -9,6 +9,7 @@
 
 #define MAX_PAYLOAD_LEN 65536
 
+//Reads the exact number of bytes from the TCP socket so split incoming chunks are combined into one whole read.
 int recv_all(int fd, void *buf, size_t len) {
     uint8_t *p = (uint8_t *)buf;
     size_t got = 0;
@@ -28,7 +29,7 @@ int recv_all(int fd, void *buf, size_t len) {
     }
     return 1;
 }
-
+//Sends all requested bytes over the TCP socket so partial writes do not cut off a message.
 int send_all(int fd, const void *buf, size_t len) {
     const uint8_t *p = (const uint8_t *)buf;
     size_t sent = 0;
@@ -45,7 +46,7 @@ int send_all(int fd, const void *buf, size_t len) {
     }
     return 1;
 }
-
+///Sends one complete message frame over TCP: payload length, message type, and then the message bytes.
 int send_frame(int fd, uint8_t type, const char *payload, uint32_t payload_len) {
     if (payload_len > MAX_PAYLOAD_LEN) {
         return -1;
@@ -63,7 +64,7 @@ int send_frame(int fd, uint8_t type, const char *payload, uint32_t payload_len) 
     }
     return 1;
 }
-
+//Receives one complete message frame from TCP, allocates memory for the payload, and null-terminates it.
 int recv_frame(int fd, uint8_t *type_out, char **payload_out, uint32_t *payload_len_out) {
     uint32_t net_len = 0;
     int r = recv_all(fd, &net_len, sizeof(net_len));
