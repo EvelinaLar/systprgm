@@ -1,0 +1,4 @@
+p2p_chat
+*.o
+*.dSYM/
+.DS_Store
