@@ -43,11 +43,12 @@ static int g_connected = 0;
 static int g_spin_idx = 0;
 static int g_colors_ready = 0;
 
+// Sets a short-lived TX or RX badge in the status bar so the user sees recent network activity.
 static void trigger_pulse_locked(const char *badge) {
     snprintf(g_pulse_badge, sizeof(g_pulse_badge), "%s", badge);
-    g_pulse_ticks = 4; /* ~1 sekunde (4 * 250ms) */
+    g_pulse_ticks = 4;
 }
-
+//Picks the next frame of the text progress bar shown while scanning for peers.
 static void format_scan_bar(char *out, size_t cap, int step) {
     static const char *frames[] = {
         "[>-----]",
@@ -59,7 +60,7 @@ static void format_scan_bar(char *out, size_t cap, int step) {
     };
     snprintf(out, cap, "%s", frames[step % 6]);
 }
-
+//Redraws the status bar with current connection state, colors, spinner, and peer info.
 static void draw_status_locked(void) {
     if (!g_status_win) return;
     static const char spin[] = "|/-\\";
@@ -105,7 +106,7 @@ static void draw_status_locked(void) {
 
     wrefresh(g_status_win);
 }
-
+//Safely adds a status or event line to the top log window from any thread. 
 static void append_log(const char *msg) {
     pthread_mutex_lock(&g_ui_mtx);
     if (g_log_win) {
@@ -117,7 +118,7 @@ static void append_log(const char *msg) {
     }
     pthread_mutex_unlock(&g_ui_mtx);
 }
-
+//Updates the status bar text and connection/scanning flags safely across threads.
 static void set_status(const char *txt, int connected_state, int scanning_state) {
     pthread_mutex_lock(&g_ui_mtx);
     snprintf(g_status_text, sizeof(g_status_text), "%s", txt);
@@ -127,7 +128,7 @@ static void set_status(const char *txt, int connected_state, int scanning_state)
     if (g_input_win) wrefresh(g_input_win);
     pthread_mutex_unlock(&g_ui_mtx);
 }
-
+//Advances the UI animation timer and returns the pulse badge to normal once it expires.
 static void tick_animation(void) {
     pthread_mutex_lock(&g_ui_mtx);
     g_spin_idx++;
@@ -142,7 +143,7 @@ static void tick_animation(void) {
     if (g_input_win) wrefresh(g_input_win);
     pthread_mutex_unlock(&g_ui_mtx);
 }
-
+//Broadcasts a UDP DISCOVER packet on the local network so other peers can announce themselves.
 static void send_udp_discover(void) {
     if (g_udp_fd < 0) return;
     struct sockaddr_in bcast;
@@ -167,7 +168,7 @@ static void send_udp_discover(void) {
 
     append_log("[Discovery] Sent UDP DISCOVER broadcast.");
 }
-
+// Opens an outgoing TCP connection to a peer's IP address and chat port.
 static int connect_tcp(const char *ip, uint16_t port) {
     int fd = socket(AF_INET, SOCK_STREAM, 0);
     if (fd < 0) {
@@ -201,7 +202,7 @@ static int connect_tcp(const char *ip, uint16_t port) {
     set_status("TCP connected", 1, 0);
     return fd;
 }
-
+//Creates and binds a listening TCP socket so other peers can connect to this node.
 static int start_tcp_listener(uint16_t port) {
     int srv = socket(AF_INET, SOCK_STREAM, 0);
     if (srv < 0) return -1;
@@ -221,7 +222,7 @@ static int start_tcp_listener(uint16_t port) {
     }
     return srv;
 }
-
+//Background thread that continuously receives incoming TCP frames and displays chat messages.
 static void *tcp_recv_thread(void *arg) {
     int fd = *(int *)arg;
     while (g_running) {
@@ -255,7 +256,7 @@ static void *tcp_recv_thread(void *arg) {
     }
     return NULL;
 }
-
+// Background network loop handling UDP discovery packets, incoming TCP connections, and UI ticks.
 static void *net_loop_thread(void *arg) {
     int srv_fd = *(int *)arg;
     pthread_t rx_tid;
@@ -358,7 +359,7 @@ static void *net_loop_thread(void *arg) {
     }
     return NULL;
 }
-
+// Initializes network sockets and ncurses UI, runs the user input loop, and cleans up on exit.
 int main(int argc, char **argv) {
     if (argc >= 3) {
         g_udp_port = (uint16_t)atoi(argv[1]);
